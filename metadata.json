@@ -1,0 +1,7 @@
+{
+  "name": "Copy of Absensi Wajah Mobile",
+  "description": "A mobile-first employee attendance application featuring facial photo capture, low-res WebP image processing, and secure registration.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

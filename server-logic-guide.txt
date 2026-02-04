@@ -1,0 +1,68 @@
+
+PENJELASAN ARSITEKTUR & BACKEND (GURU)
+
+Aplikasi ini menggunakan arsitektur Client-Server untuk produksi nyata. 
+Implementasi di kode React ini mensimulasikan database menggunakan LocalStorage agar dapat langsung dicoba.
+
+1. Struktur Folder Project (Backend Node.js/PHP)
+/
+├── public/          (Frontend built files)
+├── uploads/         (Tempat menyimpan foto .webp hasil absensi)
+├── api/             (Endpoint API)
+│   ├── register.php / register.js
+│   ├── attendance.php / attendance.js
+│   └── history.php / history.js
+├── config/          (Konfigurasi DB)
+└── index.php / app.js
+
+2. Arsitektur Backend (Opsi Node.js + Express)
+Node.js dipilih karena efisiensi handling asynchronous request (seperti upload gambar).
+Gunakan library `sharp` atau `canvas` di backend jika ingin memproses ulang gambar, 
+namun dalam desain ini, pemrosesan (resize & webp) dilakukan di sisi CLIENT (Frontend) 
+untuk mengurangi beban kerja CPU Server.
+
+3. Contoh Query Database (MySQL)
+
+-- Tabel Karyawan
+CREATE TABLE tabel_karyawan (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    tanggal_lahir CHAR(8) NOT NULL -- Format YYYYMMDD
+);
+
+-- Tabel Absensi
+CREATE TABLE tabel_absensi (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    karyawan_id INT NOT NULL,
+    tanggal DATE NOT NULL,
+    jam TIME NOT NULL,
+    jenis_absensi ENUM('MASUK', 'PULANG') NOT NULL,
+    foto VARCHAR(255) NOT NULL, -- Path ke file /uploads/nama_file.webp
+    FOREIGN KEY (karyawan_id) REFERENCES tabel_karyawan(id)
+);
+
+4. Logika Konversi Gambar (Sisi Server - PHP)
+Jika ingin melakukan konversi di sisi server:
+
+<?php
+// Ambil base64 dari request
+$base64_string = $_POST['foto'];
+$data = explode(',', $base64_string);
+$image_data = base64_decode($data[1]);
+
+// Gunakan GD Library untuk simpan ke WebP
+$img = imagecreatefromstring($image_data);
+$file_path = 'uploads/' . uniqid() . '.webp';
+
+// Resize ke 320x240 dan simpan dengan kualitas 25%
+$resized = imagescale($img, 320, 240);
+imagewebp($resized, $file_path, 25); 
+
+imagedestroy($img);
+imagedestroy($resized);
+?>
+
+5. Keamanan & UX
+- Validasi Frontend: Mencegah input kosong & format DOB salah sebelum kirim ke server.
+- WebP Compression: Memastikan file yang dikirim sangat kecil (~5-10KB per foto), menghemat bandwidth Android user.
+- Camera Life-cycle: Kamera hanya diaktifkan saat tombol ditekan dan langsung dimatikan setelah capture untuk hemat baterai.
